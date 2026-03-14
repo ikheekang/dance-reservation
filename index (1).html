@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>댄스 클래스 예약</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:#f7f7f5;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:20px 16px 60px}
+.app-title{font-size:22px;font-weight:700;text-align:center;margin-bottom:20px;color:#111}
+.top-tabs{display:flex;border:1px solid #ddd;border-radius:10px;overflow:hidden;margin-bottom:20px}
+.top-tab{flex:1;padding:11px;font-size:14px;font-weight:500;background:#fff;color:#888;border:none;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .15s}
+.top-tab.active{background:#111;color:#fff}
+.section-title{font-size:18px;font-weight:700;margin-bottom:14px;color:#111}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:16px;margin-bottom:10px;cursor:pointer;transition:border-color .15s;-webkit-tap-highlight-color:transparent}
+.card:hover{border-color:#aaa}
+.card.selected{border:2px solid #111}
+.card-title{font-size:15px;font-weight:700;color:#111;margin-bottom:6px}
+.card-meta{font-size:13px;color:#666;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-ok{background:#e8f5e9;color:#2e7d32}
+.badge-few{background:#fff8e1;color:#e65100}
+.badge-full{background:#fce4ec;color:#c62828}
+.input-group{margin-bottom:12px}
+.input-group label{display:block;font-size:13px;font-weight:500;color:#555;margin-bottom:5px}
+input,textarea,select{width:100%;padding:10px 12px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px;font-family:'Noto Sans KR',sans-serif;color:#111;background:#fff;outline:none;transition:border-color .15s}
+input:focus,textarea:focus{border-color:#111}
+.btn{width:100%;padding:13px;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:opacity .15s}
+.btn-primary{background:#111;color:#fff}
+.btn-primary:hover{opacity:.82}
+.btn-primary:disabled{background:#ccc;cursor:not-allowed}
+.btn-secondary{background:#f0f0f0;color:#111}
+.btn-sm{padding:6px 12px;font-size:12px;font-weight:500;border:none;border-radius:6px;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
+.btn-del{background:#fce4ec;color:#c62828}
+.msg{padding:12px 14px;border-radius:8px;font-size:13px;font-weight:500;margin-bottom:12px}
+.msg-ok{background:#e8f5e9;color:#2e7d32}
+.msg-err{background:#fce4ec;color:#c62828}
+.admin-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.admin-tab{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid #ddd;background:#fff;color:#777;font-family:'Noto Sans KR',sans-serif}
+.admin-tab.active{background:#111;color:#fff;border-color:#111}
+.booking-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.booking-info .name{font-size:14px;font-weight:500;color:#111}
+.booking-info .phone{font-size:12px;color:#888}
+.empty{text-align:center;padding:32px 0;color:#bbb;font-size:14px}
+.pin-wrap{max-width:280px;margin:40px auto;text-align:center}
+.pin-title{font-size:18px;font-weight:700;margin-bottom:8px;color:#111}
+.pin-sub{font-size:13px;color:#999;margin-bottom:20px}
+.pin-input{text-align:center;font-size:24px;letter-spacing:8px;font-weight:700}
+.divider{height:1px;background:#f0f0f0;margin:14px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.price-tag{font-size:13px;font-weight:700;color:#111}
+.no-class-banner{background:#f5f5f3;border-radius:10px;padding:32px;text-align:center;color:#aaa;font-size:14px;line-height:1.8}
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{text-align:center;padding:40px 0;color:#aaa;font-size:14px}
+.api-setup{background:#fffde7;border:1px solid #ffe082;border-radius:10px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.7;color:#5d4037}
+.api-setup strong{color:#111}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-title">💃 댄스 클래스 예약</div>
+  <div id="api-warning"></div>
+  <div class="top-tabs">
+    <button class="top-tab active" id="tab-student" onclick="switchTab('student')">🙋 수강생 예약</button>
+    <button class="top-tab" id="tab-admin" onclick="switchTab('admin')">🔑 관리자</button>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbycGMI_MVXUJF2N7nYAES_eoePyK1-k4dMa0-ymLV4TjkaX0N9bCqWSPxlFHZRmKwaifg/exec';
+var ADMIN_PIN = localStorage.getItem('dc_pin') || '1234';
+
+var state = {
+  tab: 'student',
+  adminUnlocked: false,
+  pinInput: '',
+  classes: [],
+  bookings: [],
+  selectedClass: null,
+  sName: '', sPhone: '',
+  bookMsg: null,
+  adminTab: 'add',
+  selectedAdminClass: null,
+  newCls: { title:'', date:'', time:'', maxCapacity:10, price:'', description:'' },
+  addMsg: null,
+  loading: true
+};
+
+function api(params) {
+  if (!API_URL) return Promise.reject(new Error('API URL 미설정'));
+  var url = API_URL + '?' + Object.keys(params).map(function(k){ return k+'='+encodeURIComponent(params[k]); }).join('&');
+  return fetch(url).then(function(r){ return r.json(); });
+}
+
+function apiPost(body) {
+  if (!API_URL) return Promise.reject(new Error('API URL 미설정'));
+  return fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  }).then(function(r){ return r.json(); });
+}
+
+function rem(classId) {
+  var cls = state.classes.find(function(c){ return c.id === classId; });
+  if (!cls) return 0;
+  return parseInt(cls.maxCapacity) - state.bookings.filter(function(b){ return b.classId === classId; }).length;
+}
+
+function badgeHtml(classId) {
+  var r = rem(classId);
+  var cls = state.classes.find(function(c){ return c.id === classId; });
+  if (!cls) return '';
+  var max = parseInt(cls.maxCapacity);
+  if (r <= 0) return '<span class="badge badge-full">마감</span>';
+  if (r <= Math.ceil(max * 0.3)) return '<span class="badge badge-few">잔여 '+r+'자리</span>';
+  return '<span class="badge badge-ok">잔여 '+r+'자리</span>';
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  var parts = d.split('-');
+  var m = parseInt(parts[1]), day = parseInt(parts[2]);
+  var dt = new Date(d);
+  var days = ['일','월','화','수','목','금','토'];
+  return m+'월 '+day+'일('+days[dt.getDay()]+')';
+}
+
+function sortedClasses() {
+  return state.classes.slice().sort(function(a,b){
+    return new Date(a.date+'T'+a.time) - new Date(b.date+'T'+b.time);
+  });
+}
+
+function showApiWarning() {
+  var el = document.getElementById('api-warning');
+  if (!API_URL) {
+    el.innerHTML = '<div class="api-setup">⚙️ <strong>초기 설정 필요</strong><br>아래 관리자 탭 → API 설정에서 Google Apps Script URL을 입력하세요.</div>';
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function loadData() {
+  state.loading = true;
+  render();
+  if (!API_URL) { state.loading = false; render(); return; }
+  Promise.all([
+    api({ action: 'getClasses' }),
+    api({ action: 'getBookings' })
+  ]).then(function(results) {
+    if (results[0].ok) state.classes = results[0].data;
+    if (results[1].ok) state.bookings = results[1].data;
+    state.loading = false;
+    render();
+  }).catch(function() {
+    state.loading = false;
+    state.bookMsg = { type:'error', text:'데이터를 불러오지 못했습니다. API URL을 확인해주세요.' };
+    render();
+  });
+}
+
+function render() {
+  showApiWarning();
+  var app = document.getElementById('app');
+
+  if (state.loading) {
+    app.innerHTML = '<div class="loading-overlay">⏳ 불러오는 중...</div>';
+    return;
+  }
+
+  var sorted = sortedClasses();
+  var html = '';
+
+  if (state.tab === 'student') {
+    if (state.selectedClass) {
+      var cls = state.selectedClass;
+      var r = rem(cls.id);
+      html += '<button onclick="state.selectedClass=null;state.bookMsg=null;render()" style="background:none;border:none;cursor:pointer;color:#888;font-size:13px;padding:0;margin-bottom:14px;font-family:inherit">← 목록으로</button>';
+      html += '<div class="card selected" style="cursor:default">';
+      html += '<div class="card-title">'+cls.title+'</div>';
+      html += '<div class="card-meta"><span>📅 '+fmtDate(cls.date)+'</span><span>🕐 '+cls.time+'</span>'+(cls.price ? '<span class="price-tag">💰 '+parseInt(cls.price).toLocaleString()+'원</span>' : '')+'</div>';
+      html += badgeHtml(cls.id);
+      if (cls.description) html += '<div style="font-size:13px;color:#777;margin-top:8px">'+cls.description+'</div>';
+      html += '</div>';
+      if (state.bookMsg) html += '<div class="msg msg-'+state.bookMsg.type+'">'+state.bookMsg.text+'</div>';
+      if (r <= 0) {
+        html += '<div class="msg msg-err">이 수업은 마감되었습니다.</div>';
+      } else {
+        html += '<div class="input-group"><label>이름 *</label><input id="sName" placeholder="홍길동" value="'+state.sName+'" oninput="state.sName=this.value"></div>';
+        html += '<div class="input-group"><label>연락처 *</label><input id="sPhone" placeholder="010-0000-0000" value="'+state.sPhone+'" oninput="state.sPhone=this.value"></div>';
+        html += '<button class="btn btn-primary" id="bookBtn" onclick="doBook()">예약 신청하기</button>';
+      }
+    } else {
+      html += '<div class="section-title">수업 목록</div>';
+      if (!API_URL) {
+        html += '<div class="no-class-banner">API URL을 먼저 설정해주세요.<br><small>관리자 탭 → API 설정</small></div>';
+      } else if (sorted.length === 0) {
+        html += '<div class="no-class-banner">등록된 수업이 없습니다.<br>강사에게 문의해주세요.</div>';
+      } else {
+        sorted.forEach(function(cls) {
+          html += '<div class="card" onclick=\'state.selectedClass='+JSON.stringify(cls).replace(/'/g,"\\'")+';render()\'>';
+          html += '<div class="card-title">'+cls.title+'</div>';
+          html += '<div class="card-meta"><span>📅 '+fmtDate(cls.date)+'</span><span>🕐 '+cls.time+'</span>'+(cls.price ? '<span class="price-tag">'+parseInt(cls.price).toLocaleString()+'원</span>' : '')+'</div>';
+          html += badgeHtml(cls.id);
+          if (cls.description) html += '<div style="font-size:12px;color:#aaa;margin-top:6px">'+cls.description+'</div>';
+          html += '</div>';
+        });
+      }
+    }
+  }
+
+  if (state.tab === 'admin') {
+    if (!state.adminUnlocked) {
+      html += '<div class="pin-wrap">';
+      html += '<div class="pin-title">관리자 로그인</div>';
+      html += '<div class="pin-sub">PIN 번호 입력<br><small style="color:#ccc">(초기값: 1234)</small></div>';
+      html += '<div class="input-group"><input class="pin-input" type="password" maxlength="6" placeholder="••••" value="'+state.pinInput+'" oninput="state.pinInput=this.value" onkeydown="if(event.key===\'Enter\')doPin()"></div>';
+      if (state.addMsg) html += '<div class="msg msg-err" style="text-align:center">'+state.addMsg.text+'</div>';
+      html += '<button class="btn btn-primary" onclick="doPin()">확인</button>';
+      html += '</div>';
+    } else {
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
+      html += '<span class="section-title" style="margin:0">관리자</span>';
+      html += '<button class="btn-sm btn-secondary" onclick="state.adminUnlocked=false;state.addMsg=null;render()">로그아웃</button>';
+      html += '</div>';
+      html += '<div class="admin-tabs">';
+      html += '<button class="admin-tab '+(state.adminTab==='add'?'active':'')+'" onclick="state.adminTab=\'add\';state.addMsg=null;render()">수업 등록</button>';
+      html += '<button class="admin-tab '+(state.adminTab==='list'?'active':'')+'" onclick="state.adminTab=\'list\';state.addMsg=null;render()">예약 현황</button>';
+      html += '<button class="admin-tab '+(state.adminTab==='api'?'active':'')+'" onclick="state.adminTab=\'api\';state.addMsg=null;render()">API 설정</button>';
+      html += '<button class="admin-tab '+(state.adminTab==='pin'?'active':'')+'" onclick="state.adminTab=\'pin\';state.addMsg=null;render()">PIN 변경</button>';
+      html += '</div>';
+
+      if (state.adminTab === 'add') {
+        if (state.addMsg) html += '<div class="msg msg-'+state.addMsg.type+'">'+state.addMsg.text+'</div>';
+        html += '<div class="input-group"><label>수업명 *</label><input placeholder="예: K-POP 기초반" value="'+state.newCls.title+'" oninput="state.newCls.title=this.value"></div>';
+        html += '<div class="row2"><div class="input-group"><label>날짜 *</label><input type="date" value="'+state.newCls.date+'" oninput="state.newCls.date=this.value"></div>';
+        html += '<div class="input-group"><label>시간 *</label><input type="time" value="'+state.newCls.time+'" oninput="state.newCls.time=this.value"></div></div>';
+        html += '<div class="row2"><div class="input-group"><label>정원(명)</label><input type="number" min="1" value="'+state.newCls.maxCapacity+'" oninput="state.newCls.maxCapacity=this.value"></div>';
+        html += '<div class="input-group"><label>수강료(원)</label><input type="number" placeholder="30000" value="'+state.newCls.price+'" oninput="state.newCls.price=this.value"></div></div>';
+        html += '<div class="input-group"><label>수업 설명</label><textarea rows="2" placeholder="난이도, 준비물 등 (선택)" oninput="state.newCls.description=this.value">'+state.newCls.description+'</textarea></div>';
+        html += '<button class="btn btn-primary" id="addBtn" onclick="doAddClass()">수업 등록하기</button>';
+      }
+
+      if (state.adminTab === 'list') {
+        if (state.selectedAdminClass) {
+          var cls = state.selectedAdminClass;
+          var bks = state.bookings.filter(function(b){ return b.classId === cls.id; });
+          html += '<button onclick="state.selectedAdminClass=null;render()" style="background:none;border:none;cursor:pointer;color:#888;font-size:13px;padding:0;margin-bottom:14px;font-family:inherit">← 수업 목록</button>';
+          html += '<div class="card" style="cursor:default">';
+          html += '<div class="card-title">'+cls.title+'</div>';
+          html += '<div class="card-meta"><span>'+fmtDate(cls.date)+'</span><span>'+cls.time+'</span></div>';
+          html += '<div style="font-size:13px;margin-top:4px"><strong>'+bks.length+'</strong> / '+cls.maxCapacity+'명 예약</div></div>';
+          html += '<div style="font-size:13px;font-weight:500;color:#888;margin-bottom:8px">예약자 명단</div>';
+          if (bks.length === 0) {
+            html += '<div class="empty">예약자가 없습니다.</div>';
+          } else {
+            bks.forEach(function(b, i) {
+              html += '<div class="booking-row"><div class="booking-info"><div class="name">'+(i+1)+'. '+b.name+'</div><div class="phone">'+b.phone+'</div></div>';
+              html += '<button class="btn-sm btn-del" onclick="doDelBooking(\''+b.id+'\')">취소</button></div>';
+            });
+          }
+          html += '<div class="divider"></div>';
+          html += '<button class="btn btn-secondary" style="margin-top:8px" onclick="doDeleteClass(\''+cls.id+'\')">수업 삭제</button>';
+        } else {
+          if (sorted.length === 0) {
+            html += '<div class="empty">등록된 수업이 없습니다.</div>';
+          } else {
+            sorted.forEach(function(cls) {
+              var cnt = state.bookings.filter(function(b){ return b.classId === cls.id; }).length;
+              html += '<div class="card" onclick=\'state.selectedAdminClass='+JSON.stringify(cls).replace(/'/g,"\\'")+';render()\'>';
+              html += '<div style="display:flex;justify-content:space-between;align-items:flex-start">';
+              html += '<div><div class="card-title">'+cls.title+'</div><div class="card-meta"><span>'+fmtDate(cls.date)+'</span><span>'+cls.time+'</span></div></div>';
+              html += '<div style="text-align:right"><div style="font-size:20px;font-weight:700;color:#111">'+cnt+'</div><div style="font-size:11px;color:#bbb">/ '+cls.maxCapacity+'명</div></div></div>';
+              html += badgeHtml(cls.id)+'</div>';
+            });
+          }
+        }
+      }
+
+      if (state.adminTab === 'api') {
+        html += '<div class="api-setup" style="background:#f5f5f3;border-color:#ddd;color:#555">Google Apps Script 웹앱 배포 후<br>URL을 아래에 붙여넣으세요.</div>';
+        if (state.addMsg) html += '<div class="msg msg-'+state.addMsg.type+'">'+state.addMsg.text+'</div>';
+        html += '<div class="input-group"><label>Apps Script 웹앱 URL</label><input id="apiInput" placeholder="https://script.google.com/macros/s/..." value="'+API_URL+'"></div>';
+        html += '<button class="btn btn-primary" onclick="doSaveApi()">저장 및 연결</button>';
+      }
+
+      if (state.adminTab === 'pin') {
+        if (state.addMsg) html += '<div class="msg msg-'+state.addMsg.type+'">'+state.addMsg.text+'</div>';
+        html += '<div class="input-group"><label>새 PIN</label><input type="password" id="newPin" placeholder="숫자 4~6자리" maxlength="6"></div>';
+        html += '<div class="input-group"><label>확인</label><input type="password" id="newPin2" placeholder="동일하게 입력"></div>';
+        html += '<button class="btn btn-primary" onclick="doChangePin()">변경하기</button>';
+      }
+    }
+  }
+
+  app.innerHTML = html;
+}
+
+function switchTab(t) {
+  state.tab = t;
+  state.selectedClass = null;
+  state.selectedAdminClass = null;
+  state.bookMsg = null;
+  state.addMsg = null;
+  document.querySelectorAll('.top-tab').forEach(function(el){ el.classList.remove('active'); });
+  document.getElementById('tab-'+t).classList.add('active');
+  if (t === 'student' && API_URL) loadData();
+  else render();
+}
+
+function doPin() {
+  if (state.pinInput === ADMIN_PIN) {
+    state.adminUnlocked = true;
+    state.addMsg = null;
+    if (API_URL) loadData(); else render();
+  } else {
+    state.addMsg = { type:'error', text:'PIN이 틀렸습니다.' };
+    render();
+  }
+}
+
+function doBook() {
+  var nameEl = document.getElementById('sName');
+  var phoneEl = document.getElementById('sPhone');
+  if (nameEl) state.sName = nameEl.value;
+  if (phoneEl) state.sPhone = phoneEl.value;
+  if (!state.sName.trim() || !state.sPhone.trim()) {
+    state.bookMsg = { type:'error', text:'이름과 연락처를 입력해주세요.' };
+    render(); return;
+  }
+  if (rem(state.selectedClass.id) <= 0) {
+    state.bookMsg = { type:'error', text:'마감된 수업입니다.' };
+    render(); return;
+  }
+  var dup = state.bookings.find(function(b){ return b.classId === state.selectedClass.id && b.phone === state.sPhone.trim(); });
+  if (dup) {
+    state.bookMsg = { type:'error', text:'이미 예약된 연락처입니다.' };
+    render(); return;
+  }
+  var btn = document.getElementById('bookBtn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>처리 중...'; }
+  var booking = { id: Date.now()+'', classId: state.selectedClass.id, name: state.sName.trim(), phone: state.sPhone.trim(), createdAt: new Date().toISOString() };
+  apiPost({ action:'addBooking', ...booking }).then(function(r) {
+    if (r.ok) {
+      state.bookings.push(booking);
+      state.bookMsg = { type:'success', text:'예약 완료! '+state.selectedClass.title+' 수업이 예약되었습니다.' };
+      state.sName = ''; state.sPhone = '';
+      render();
+      setTimeout(function(){ state.selectedClass=null; state.bookMsg=null; render(); }, 2000);
+    } else {
+      state.bookMsg = { type:'error', text:'오류가 발생했습니다.' };
+      render();
+    }
+  }).catch(function() {
+    state.bookMsg = { type:'error', text:'서버 연결 실패. 잠시 후 다시 시도해주세요.' };
+    render();
+  });
+}
+
+function doAddClass() {
+  if (!state.newCls.title || !state.newCls.date || !state.newCls.time) {
+    state.addMsg = { type:'error', text:'수업명, 날짜, 시간은 필수입니다.' };
+    render(); return;
+  }
+  var btn = document.getElementById('addBtn');
+  if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner"></span>등록 중...'; }
+  var cls = Object.assign({ id: Date.now()+'' }, state.newCls, { maxCapacity: parseInt(state.newCls.maxCapacity)||10 });
+  apiPost({ action:'addClass', ...cls }).then(function(r) {
+    if (r.ok) {
+      state.classes.push(cls);
+      state.newCls = { title:'', date:'', time:'', maxCapacity:10, price:'', description:'' };
+      state.addMsg = { type:'success', text:'수업이 등록되었습니다!' };
+      render();
+      setTimeout(function(){ state.addMsg=null; render(); }, 2000);
+    } else {
+      state.addMsg = { type:'error', text:'등록 실패: '+(r.error||'오류') }; render();
+    }
+  }).catch(function() {
+    state.addMsg = { type:'error', text:'서버 오류. API URL을 확인해주세요.' }; render();
+  });
+}
+
+function doDeleteClass(classId) {
+  if (!confirm('수업을 삭제하면 예약 정보도 모두 삭제됩니다. 계속할까요?')) return;
+  apiPost({ action:'deleteClass', id: classId }).then(function(r) {
+    if (r.ok) {
+      state.classes = state.classes.filter(function(c){ return c.id !== classId; });
+      state.bookings = state.bookings.filter(function(b){ return b.classId !== classId; });
+      state.selectedAdminClass = null;
+      render();
+    }
+  });
+}
+
+function doDelBooking(bookingId) {
+  if (!confirm('예약을 취소할까요?')) return;
+  apiPost({ action:'deleteBooking', id: bookingId }).then(function(r) {
+    if (r.ok) {
+      state.bookings = state.bookings.filter(function(b){ return b.id !== bookingId; });
+      render();
+    }
+  });
+}
+
+function doSaveApi() {
+  var v = document.getElementById('apiInput').value.trim();
+  if (!v || !v.startsWith('https://')) {
+    state.addMsg = { type:'error', text:'올바른 URL을 입력해주세요.' }; render(); return;
+  }
+  API_URL = v;
+  localStorage.setItem('dc_api_url', v);
+  state.addMsg = { type:'success', text:'저장됐습니다. 데이터를 불러옵니다...' };
+  render();
+  setTimeout(loadData, 800);
+}
+
+function doChangePin() {
+  var p1 = document.getElementById('newPin')?.value;
+  var p2 = document.getElementById('newPin2')?.value;
+  if (!p1 || p1.length < 4) { state.addMsg = { type:'error', text:'4자리 이상 입력해주세요.' }; render(); return; }
+  if (p1 !== p2) { state.addMsg = { type:'error', text:'핀 번호가 일치하지 않습니다.' }; render(); return; }
+  ADMIN_PIN = p1;
+  localStorage.setItem('dc_pin', p1);
+  state.addMsg = { type:'success', text:'PIN이 변경되었습니다.' };
+  render();
+}
+
+var savedUrl = localStorage.getItem('dc_api_url');
+if (savedUrl) API_URL = savedUrl;
+
+loadData();
+</script>
+</body>
+</html>
